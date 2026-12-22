@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Check, Copy, Download, Link2, Share2, X } from 'lucide-react';
 
 export interface ShareableWish {
@@ -208,12 +208,15 @@ function drawFaintCakeWatermark(
   ctx.lineWidth = 1.8;
   ctx.stroke();
 
-  // Delicate subtle "18" crest on top tier
-  ctx.fillStyle = isPlum ? 'rgba(232, 205, 130, 0.12)' : 'rgba(91, 35, 88, 0.065)';
-  ctx.font = '600 32px "Cormorant Garamond", Georgia, serif';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillText('18', 0, -6);
+  // Delicate subtle diamond crest on top tier
+  ctx.fillStyle = isPlum ? 'rgba(232, 205, 130, 0.14)' : 'rgba(91, 35, 88, 0.08)';
+  ctx.beginPath();
+  ctx.moveTo(0, -16);
+  ctx.lineTo(10, -6);
+  ctx.lineTo(0, 4);
+  ctx.lineTo(-10, -6);
+  ctx.closePath();
+  ctx.fill();
 
   // Bottom tier
   drawRoundedRect(-142, 16, 284, 72, 13);
@@ -362,7 +365,7 @@ async function renderWishCardCanvas(
   // Eyebrow
   ctx.fillStyle = softGold;
   ctx.font = '500 22px "Plus Jakarta Sans", -apple-system, sans-serif';
-  ctx.fillText("ELIZABETH'S 18TH YEAR  ·  2026", CARD_WIDTH / 2, frameY + 112);
+  ctx.fillText('CELEBRATING ELIZABETH  ·  2026', CARD_WIDTH / 2, frameY + 112);
 
   // Title ("Legal and Blessed '26")
   ctx.fillStyle = headingColor;
@@ -475,14 +478,8 @@ export function WishShareModal({ wish, siteTitle, onClose }: WishShareModalProps
   const [copiedLink, setCopiedLink] = useState<boolean>(false);
   const [shareFeedback, setShareFeedback] = useState<string | null>(null);
 
-  const shareUrl = useMemo(() => {
-    if (typeof window === 'undefined') return '';
-    return `${window.location.origin}/#wishes`;
-  }, []);
-
-  const displayUrl = useMemo(() => {
-    return shareUrl.replace(/^https?:\/\//i, '');
-  }, [shareUrl]);
+  const shareUrl = 'https://elizabeth-26.vercel.app';
+  const displayUrl = 'elizabeth-26.vercel.app';
 
   const senderName = wish.isAnonymous ? 'Anonymous' : wish.name || 'Anonymous';
   const fileName = makeSafeFilename(senderName);
@@ -560,7 +557,7 @@ export function WishShareModal({ wish, siteTitle, onClose }: WishShareModalProps
 
   const handleShare = async () => {
     setShareFeedback(null);
-    const caption = `Celebrating Elizabeth's 18th year in 2026! Leave a wish too:\n${shareUrl}`;
+    const caption = `Celebrating Elizabeth! Leave a wish too:\n${shareUrl}`;
 
     if (typeof navigator !== 'undefined' && navigator.share && imageBlob) {
       try {

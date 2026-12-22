@@ -35,7 +35,11 @@ service cloud.firestore {
     function isVerifiedAdminEmail() {
       return isSignedIn()
         && request.auth.token.email_verified == true
-        && request.auth.token.email == 'fasinujoshua20096@gmail.com';
+        && (
+          request.auth.token.email == 'fasinujoshua20096@gmail.com' ||
+          request.auth.token.email == 'fasinujoshua0@gmail.com' ||
+          request.auth.token.email == 'oluwolelizabeth2212@gmail.com'
+        );
     }
 
     function isAdmin() {

@@ -5,7 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { z } from 'zod';
 import {
-  ALLOWED_ADMIN_EMAIL,
+  ALLOWED_ADMIN_EMAILS,
   VALIDATION_LIMITS,
   sanitizePlainText,
 } from './src/shared/validation.ts';
@@ -66,7 +66,9 @@ function getAllowedAdminEmails(): string[] {
     .split(',')
     .map((entry) => entry.trim().toLowerCase())
     .filter(Boolean);
-  return Array.from(new Set([ALLOWED_ADMIN_EMAIL.toLowerCase(), ...configured]));
+  return Array.from(
+    new Set([...ALLOWED_ADMIN_EMAILS.map((email) => email.toLowerCase()), ...configured])
+  );
 }
 
 async function verifyAdminIdToken(idToken: string): Promise<{ email: string; uid: string } | null> {
@@ -354,9 +356,74 @@ async function createApp() {
     app.use(vite.middlewares);
   } else {
     const distPath = path.resolve(__dirname, 'dist');
-    app.use(express.static(distPath));
-    app.get('*', (_req, res) => {
-      res.sendFile(path.resolve(distPath, 'index.html'));
+    const indexHtmlPath = path.resolve(distPath, 'index.html');
+    const baseIndexHtml = fs.existsSync(indexHtmlPath)
+      ? fs.readFileSync(indexHtmlPath, 'utf8')
+      : '';
+
+    const resolveSafeOrigin = (req: express.Request): string => {
+      const envCandidate = (process.env.SITE_URL || process.env.VITE_SITE_URL || process.env.APP_URL || '')
+        .trim()
+        .replace(/\/+$/, '');
+      const candidates = [
+        envCandidate,
+        (() => {
+          const forwardedHost = req.headers['x-forwarded-host'];
+          const rawHost = typeof forwardedHost === 'string' && forwardedHost.length > 0
+            ? forwardedHost.split(',')[0].trim()
+            : (req.headers.host || '').trim();
+          return rawHost ? `https://${rawHost}` : '';
+        })(),
+      ];
+
+      for (const candidate of candidates) {
+        if (!candidate) continue;
+        const withProtocol = /^https?:\/\//i.test(candidate) ? candidate : `https://${candidate}`;
+        try {
+          const parsed = new URL(withProtocol);
+          if (!/^[a-zA-Z0-9.-]+$/.test(parsed.hostname)) continue;
+          const isLocal = parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1';
+          if (!isLocal && parsed.protocol === 'http:') {
+            parsed.protocol = 'https:';
+          }
+          return parsed.origin;
+        } catch {
+          continue;
+        }
+      }
+      return '';
+    };
+
+    app.use(express.static(distPath, { index: false }));
+    app.get('*', (req, res) => {
+      if (!baseIndexHtml) {
+        res.sendFile(indexHtmlPath);
+        return;
+      }
+      const origin = resolveSafeOrigin(req);
+      let html = baseIndexHtml;
+      if (origin && html.includes('content="/og-preview.jpg"')) {
+        const imageUrl = `${origin}/og-preview.jpg`;
+        const pageUrl = `${origin}/`;
+        html = html
+          .replaceAll('content="/og-preview.jpg"', `content="${imageUrl}"`)
+          .replaceAll('"image": "/og-preview.jpg"', `"image": "${imageUrl}"`)
+          .replaceAll('"url": "/"', `"url": "${pageUrl}"`);
+        const extraTags = [
+          !html.includes('rel="canonical"') ? `<link rel="canonical" href="${pageUrl}" />` : '',
+          !html.includes('property="og:url"') ? `<meta property="og:url" content="${pageUrl}" />` : '',
+          origin.startsWith('https://') && !html.includes('property="og:image:secure_url"')
+            ? `<meta property="og:image:secure_url" content="${imageUrl}" />`
+            : '',
+        ]
+          .filter(Boolean)
+          .join('\n    ');
+        if (extraTags) {
+          html = html.replace('</head>', `    ${extraTags}\n  </head>`);
+        }
+      }
+      res.setHeader('Content-Type', 'text/html; charset=utf-8');
+      res.send(html);
     });
   }
 

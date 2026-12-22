@@ -31,7 +31,7 @@ export function Footer({ title, driveGalleryUrl }: FooterProps) {
         </p>
         <div className="mt-3 w-12 border-t border-[#C89B3C] mx-auto" aria-hidden="true" />
         <p className="mt-3.5 text-sm text-[#FDF9F5]/85 max-w-lg mx-auto leading-relaxed">
-          Thank you for celebrating Elizabeth&apos;s 18th year and leaving words she will cherish
+          Thank you for celebrating Elizabeth and leaving words she will cherish
           for years to come.
         </p>
 
@@ -47,7 +47,16 @@ export function Footer({ title, driveGalleryUrl }: FooterProps) {
         </div>
 
         <p className="mt-5 text-xs text-[#FDF9F5]/65">
-          Created with love for Elizabeth&apos;s 18th Year · 2026
+          Created with love from{' '}
+          <a
+            href="https://gentlesoul.dev"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-[#FDF9F5]/90 underline decoration-dotted decoration-white/80 underline-offset-4 hover:text-white hover:decoration-white transition-colors"
+          >
+            gentlesoul.dev
+          </a>{' '}
+          <span aria-hidden="true">❤️</span> · 2026
         </p>
       </div>
     </footer>

@@ -99,15 +99,33 @@ const PLAYLIST = [
 
 interface BirthdayMusicPlayerProps {
   active?: boolean;
+  muted?: boolean;
 }
 
-export function BirthdayMusicPlayer({ active = true }: BirthdayMusicPlayerProps) {
+const TARGET_MASTER_GAIN = 0.78;
+
+export function BirthdayMusicPlayer({ active = true, muted = false }: BirthdayMusicPlayerProps) {
   const audioCtxRef = useRef<AudioContext | null>(null);
   const masterGainRef = useRef<GainNode | null>(null);
   const timerRef = useRef<number | null>(null);
   const trackIndexRef = useRef<number>(0);
   const stepIndexRef = useRef<number>(0);
   const startedRef = useRef<boolean>(false);
+  const mutedRef = useRef<boolean>(muted);
+
+  useEffect(() => {
+    mutedRef.current = muted;
+    const ctx = audioCtxRef.current;
+    const master = masterGainRef.current;
+    if (ctx && master) {
+      try {
+        master.gain.cancelScheduledValues(ctx.currentTime);
+        master.gain.setTargetAtTime(muted ? 0 : TARGET_MASTER_GAIN, ctx.currentTime, 0.03);
+      } catch {
+        master.gain.value = muted ? 0 : TARGET_MASTER_GAIN;
+      }
+    }
+  }, [muted]);
 
   const ensureAudioContext = useCallback(() => {
     if (typeof window === 'undefined') return null;
@@ -118,7 +136,7 @@ export function BirthdayMusicPlayer({ active = true }: BirthdayMusicPlayerProps)
       if (!AudioCtx) return null;
       const ctx = new AudioCtx();
       const master = ctx.createGain();
-      master.gain.value = 0.78;
+      master.gain.value = mutedRef.current ? 0 : TARGET_MASTER_GAIN;
       const compressor = ctx.createDynamicsCompressor();
       compressor.threshold.setValueAtTime(-10, ctx.currentTime);
       compressor.knee.setValueAtTime(14, ctx.currentTime);
@@ -192,7 +210,7 @@ export function BirthdayMusicPlayer({ active = true }: BirthdayMusicPlayerProps)
   );
 
   useEffect(() => {
-    if (!active) {
+    if (!active || muted) {
       if (timerRef.current !== null) {
         window.clearTimeout(timerRef.current);
         timerRef.current = null;
@@ -302,7 +320,7 @@ export function BirthdayMusicPlayer({ active = true }: BirthdayMusicPlayerProps)
         timerRef.current = null;
       }
     };
-  }, [active, ensureAudioContext, playMusicBoxTone, playWarmPad]);
+  }, [active, muted, ensureAudioContext, playMusicBoxTone, playWarmPad]);
 
   useEffect(() => {
     return () => {

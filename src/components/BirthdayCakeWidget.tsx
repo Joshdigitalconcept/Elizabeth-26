@@ -49,28 +49,28 @@ export function BirthdayCakeWidget({ onWishMade }: BirthdayCakeWidgetProps) {
           className="mt-2 font-editorial font-semibold text-[#5B2358] tracking-[-0.015em]"
           style={{ fontSize: 'clamp(1.9rem, 3.4vw, 2.75rem)' }}
         >
-          Eighteen Candles for Elizabeth
+          Birthday Candles for Elizabeth
         </h2>
 
         <p className="mt-2 text-sm text-[#2A1E24]/80 max-w-md mx-auto leading-relaxed">
           {candlesLit
             ? 'Close your eyes, think of something wonderful for Elizabeth, and tap to blow out the candles.'
-            : 'May her 18th year overflow with peace, laughter, wisdom, and answered prayers.'}
+            : 'May this new chapter overflow with peace, laughter, wisdom, and answered prayers.'}
         </p>
 
-        {/* Illustrated Editorial 18th Birthday Cake SVG */}
+        {/* Illustrated Editorial Birthday Cake SVG */}
         <div className="mt-5 flex justify-center">
           <button
             type="button"
             onClick={candlesLit ? handleBlowOut : handleRelight}
-            aria-label={candlesLit ? 'Blow out the 18th birthday candles' : 'Relight the birthday candles'}
+            aria-label={candlesLit ? 'Blow out the birthday candles' : 'Relight the birthday candles'}
             className="group relative cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5B2358] focus-visible:ring-offset-4"
           >
             <svg
               viewBox="0 0 280 205"
               className="w-[210px] sm:w-[245px] h-auto transition-transform duration-300 group-hover:scale-[1.03]"
               role="img"
-              aria-label="18th birthday cake with candles"
+              aria-label="Birthday cake with candles"
             >
               {candlesLit && (
                 <ellipse
@@ -148,15 +148,11 @@ export function BirthdayCakeWidget({ onWishMade }: BirthdayCakeWidgetProps) {
                 fill="#5B2358"
                 opacity="0.16"
               />
-              <text
-                x="140"
-                y="130"
-                textAnchor="middle"
-                fill="#5B2358"
-                style={{ fontFamily: 'Cormorant Garamond, Georgia, serif', fontSize: '22px', fontWeight: 700 }}
-              >
-                18
-              </text>
+              <g aria-hidden="true">
+                <circle cx="118" cy="126" r="2.2" fill="#C89B3C" opacity="0.85" />
+                <polygon points="140,120 146,126 140,132 134,126" fill="#C89B3C" />
+                <circle cx="162" cy="126" r="2.2" fill="#C89B3C" opacity="0.85" />
+              </g>
 
               {/* Bottom tier */}
               <rect x="52" y="138" width="176" height="40" rx="8" fill="#F6EFF6" stroke="#C89B3C" strokeWidth="1.3" />
@@ -191,7 +187,7 @@ export function BirthdayCakeWidget({ onWishMade }: BirthdayCakeWidgetProps) {
             <div className="flex flex-col items-center gap-3">
               {showBlessing && (
                 <p className="font-editorial italic text-xl sm:text-2xl text-[#5B2358] animate-fade-up">
-                  &ldquo;Happy 18th Birthday, Elizabeth — Legal and Blessed!&rdquo;
+                  &ldquo;Happy Birthday, Elizabeth — Legal and Blessed!&rdquo;
                 </p>
               )}
               <div className="flex flex-wrap items-center justify-center gap-3">

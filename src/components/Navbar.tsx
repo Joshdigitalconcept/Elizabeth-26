@@ -1,11 +1,13 @@
 import { useState } from 'react';
-import { Menu, X } from 'lucide-react';
+import { Menu, Volume2, VolumeX, X } from 'lucide-react';
 
 interface NavbarProps {
   title: string;
+  isMuted: boolean;
+  onToggleMute: () => void;
 }
 
-export function Navbar({ title }: NavbarProps) {
+export function Navbar({ title, isMuted, onToggleMute }: NavbarProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
 
   const scrollToSection = (id: string) => {
@@ -70,8 +72,27 @@ export function Navbar({ title }: NavbarProps) {
           ))}
         </nav>
 
-        {/* Zone 3: 1 primary action */}
-        <div className="flex items-center gap-3 shrink-0">
+        {/* Zone 3: Mute toggle + primary action */}
+        <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+          <button
+            type="button"
+            onClick={onToggleMute}
+            aria-label={isMuted ? 'Unmute background music' : 'Mute background music'}
+            aria-pressed={isMuted}
+            title={isMuted ? 'Unmute music' : 'Mute music'}
+            className={`inline-flex items-center justify-center w-9 h-9 border transition-colors cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5B2358] focus-visible:ring-offset-2 focus-visible:ring-offset-[#FDF9F5] ${
+              isMuted
+                ? 'border-[#E6DCE6] bg-[#F6EFF6] text-[#6E5B65] hover:text-[#5B2358]'
+                : 'border-[#C89B3C]/60 bg-[#FFFFFF] text-[#5B2358] hover:bg-[#F6EFF6]'
+            }`}
+          >
+            {isMuted ? (
+              <VolumeX className="w-4 h-4" aria-hidden="true" />
+            ) : (
+              <Volume2 className="w-4 h-4" aria-hidden="true" />
+            )}
+          </button>
+
           <button
             type="button"
             onClick={() => scrollToSection('wishes')}

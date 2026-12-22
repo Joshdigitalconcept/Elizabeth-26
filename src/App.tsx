@@ -13,7 +13,7 @@ import { Loader2, ShieldAlert } from 'lucide-react';
 import { auth, db, handleFirestoreError, OperationType } from './lib/firebase';
 import { isLegacyBundledAsset } from './lib/editorialImages';
 import {
-  ALLOWED_ADMIN_EMAIL,
+  ALLOWED_ADMIN_EMAILS,
   DEFAULT_SITE_CONFIG,
   type GalleryItemData,
   type SiteConfigData,
@@ -44,6 +44,7 @@ function BirthdayApp() {
   const [siteConfig, setSiteConfig] = useState<SiteConfigData>(DEFAULT_SITE_CONFIG);
   const [galleryItems, setGalleryItems] = useState<GalleryItemData[]>([]);
   const [galleryLoading, setGalleryLoading] = useState<boolean>(true);
+  const [isMusicMuted, setIsMusicMuted] = useState<boolean>(false);
 
   const confettiRef = useRef<ConfettiHandle | null>(null);
 
@@ -110,7 +111,9 @@ function BirthdayApp() {
         const emailMatches =
           user.emailVerified &&
           Boolean(user.email) &&
-          user.email!.toLowerCase() === ALLOWED_ADMIN_EMAIL.toLowerCase();
+          ALLOWED_ADMIN_EMAILS.includes(
+            user.email!.toLowerCase() as (typeof ALLOWED_ADMIN_EMAILS)[number]
+          );
         if (emailMatches) {
           if (!cancelled) setIsAuthorizedAdmin(true);
           return;
@@ -284,7 +287,11 @@ function BirthdayApp() {
   return (
     <div className="min-h-screen overflow-x-clip bg-[#FDF9F5] text-[#2A1E24] flex flex-col">
       <ConfettiCanvas ref={confettiRef} />
-      <Navbar title={siteConfig.title} />
+      <Navbar
+        title={siteConfig.title}
+        isMuted={isMusicMuted}
+        onToggleMute={() => setIsMusicMuted((prev) => !prev)}
+      />
       <ScrollProgressBar />
 
       <main className="flex-1 pt-14 sm:pt-16">
@@ -327,7 +334,7 @@ function BirthdayApp() {
         driveGalleryUrl={siteConfig.driveGalleryUrl}
       />
 
-      <BirthdayMusicPlayer active={!routeIsAdmin} />
+      <BirthdayMusicPlayer active={!routeIsAdmin} muted={isMusicMuted} />
     </div>
   );
 }

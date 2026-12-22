@@ -159,7 +159,7 @@ export function WishBoxSection({ onSuccess }: WishBoxSectionProps) {
                 Your wish has been tucked away
               </h3>
               <p className="mt-2 text-sm text-[#2A1E24]/80 max-w-md mx-auto leading-relaxed">
-                Thank you for celebrating Elizabeth&apos;s 18th year. Your note is safely stored
+                Thank you for celebrating Elizabeth. Your note is safely stored
                 for her to read and revisit.
               </p>
               <button
@@ -246,7 +246,7 @@ export function WishBoxSection({ onSuccess }: WishBoxSectionProps) {
                   value={message}
                   onChange={(e) => setMessage(e.target.value)}
                   maxLength={VALIDATION_LIMITS.WISH_MESSAGE_MAX}
-                  placeholder="Share a favorite memory, a prayer, or a warm wish for her 18th year..."
+                  placeholder="Share a favorite memory, a prayer, or a warm birthday wish for Elizabeth..."
                   className="w-full bg-[#F6EFF6]/65 border border-[#E6DCE6] px-4 py-3 text-sm text-[#2A1E24] placeholder:text-[#9A8892] leading-relaxed resize-y focus:outline-none focus:border-[#5B2358] transition-colors"
                 />
               </div>

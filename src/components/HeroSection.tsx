@@ -11,8 +11,8 @@ interface HeroSectionProps {
 
 const RIBBON_ITEMS = [
   "Legal and Blessed '26",
-  "Celebrating Elizabeth's 18th Year",
-  '18th Year of Grace & Light',
+  'Celebrating Elizabeth',
+  'Grace, Joy & Light',
   'Leave a Birthday Wish',
   'Send a Gift with Love',
 ];
@@ -128,7 +128,7 @@ export function HeroSection({
         <div ref={contentRef} className="text-center max-w-3xl mx-auto will-change-transform">
           <div className="inline-flex items-center gap-3 text-xs tracking-[0.22em] uppercase text-[#C89B3C] font-medium">
             <span className="w-8 border-t border-[#C89B3C]" aria-hidden="true" />
-            <span>Elizabeth&apos;s 18th Year · 2026</span>
+            <span>Celebrating Elizabeth · 2026</span>
             <span className="w-8 border-t border-[#C89B3C]" aria-hidden="true" />
           </div>
 

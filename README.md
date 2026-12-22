@@ -1,6 +1,6 @@
 # Legal and Blessed '26
 
-A personalized, shareable birthday keepsake website celebrating **Elizabeth's 18th year in 2026**. Built with a warm editorial aesthetic, it gives friends, family, and well-wishers a single place to browse her photos, send birthday wishes (named or anonymous), view bank details for monetary gifts, and confirm gifts—while giving Elizabeth a private, protected Admin Dashboard to manage everything and share wishes as styled PNG cards.
+A personalized, shareable birthday keepsake website celebrating **Elizabeth in 2026**. Built with a warm editorial aesthetic, it gives friends, family, and well-wishers a single place to browse her photos, send birthday wishes (named or anonymous), view bank details for monetary gifts, and confirm gifts—while giving Elizabeth a private, protected Admin Dashboard to manage everything and share wishes as styled PNG cards.
 
 ---
 
@@ -18,7 +18,7 @@ A personalized, shareable birthday keepsake website celebrating **Elizabeth's 18
 ## Public Website Features
 
 ### 1. Hero Section
-- Displays the exact title **Legal and Blessed '26** with Warm Gold `'26` styling and a short welcome message celebrating Elizabeth's **18th year in 2026**.
+- Displays the exact title **Legal and Blessed '26** with Warm Gold `'26` styling and a short welcome message celebrating **Elizabeth in 2026**.
 - Primary CTA (**Write a Birthday Wish**) smoothly scrolls to the wish box.
 - External gallery link (**Access Elizabeth's Pictures**) opens the configured Google Drive folder in a new tab.
 - **Celebrate** button triggers a plum, gold, and ivory confetti burst.
@@ -38,9 +38,9 @@ A personalized, shareable birthday keepsake website celebrating **Elizabeth's 18
 - Preserves original image aspect ratios.
 - Displays soft, shimmering **blurred placeholders** while images load (and until photos are uploaded), fading smoothly from blur into sharp focus.
 
-### 4. Interactive Eighteen Candles Birthday Cake
-- Custom two-tier illustrated **18** birthday cake with flickering candles.
-- Visitors can blow out the candles to trigger confetti and reveal Elizabeth's 18th year blessing, trigger more confetti, or relight the candles.
+### 4. Interactive Birthday Cake
+- Custom two-tier illustrated birthday cake with flickering candles.
+- Visitors can blow out the candles to trigger confetti and reveal Elizabeth's birthday blessing, trigger more confetti, or relight the candles.
 
 ### 5. Birthday Wish Box (*A Little Something for Elizabeth*)
 - NGL-inspired birthday message submission form.
@@ -59,7 +59,7 @@ A personalized, shareable birthday keepsake website celebrating **Elizabeth's 18
 - Stored in its own Firestore collection (`gift_confirmations`).
 
 ### 8. Auto-Playing Birthday Soundtrack
-- Headless Web Audio API soundtrack that plays **Happy Birthday** (in warm F major) and a **Celebration Waltz** continuously on the public site with no floating widget or play/pause buttons.
+- Headless Web Audio API soundtrack that plays **Happy Birthday** (in warm F major) and a **Celebration Waltz** continuously on the public site, with a subtle mute/unmute button in the fixed top navigation bar.
 - Boosted volume with a soft dynamics compressor so notes stay full and clear without clipping.
 - Automatically pauses when visiting `/admin`.
 
@@ -85,7 +85,7 @@ Access the dashboard directly at **`/admin`**. There is **no public registration
 - Sort by **Newest first** or **Oldest first**, and filter by **All**, **Named**, or **Anonymous**.
 - Two-step confirmation before deleting a wish.
 - **Tap-to-Share Wish Card Image Generator:** Tap any wish (or click **Share**) to render it as a crisp **`1080 × 1350`** PNG card featuring:
-  - Subtle, faint two-tier **18** birthday cake watermark in the background.
+  - Subtle, faint two-tier birthday cake watermark in the background.
   - Choice of **Warm Ivory** or **Deep Plum** card style.
   - Dynamic serif typography that neatly fits short or long wishes.
   - Your website link displayed cleanly **below the image** (with one-tap **Copy Link**).
@@ -143,7 +143,7 @@ Access the dashboard directly at **`/admin`**. There is **no public registration
         ├── HeroSection.tsx           # Hero header, CTAs, and scroll-reactive ribbon
         ├── PhotoGallery.tsx          # Auto-sliding carousel + lightbox + downloads
         ├── SafeImage.tsx             # Blurred shimmering placeholder + smooth fade-in
-        ├── BirthdayCakeWidget.tsx    # Interactive 18th birthday cake widget
+        ├── BirthdayCakeWidget.tsx    # Interactive birthday cake widget
         ├── WishBoxSection.tsx        # Anonymous/named birthday wish form
         ├── GiftSection.tsx           # Bank details card with one-click copy
         ├── GiftConfirmationSection.tsx # Self-reported gift confirmation form

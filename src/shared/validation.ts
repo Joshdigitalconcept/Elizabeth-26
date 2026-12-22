@@ -15,7 +15,13 @@ export const VALIDATION_LIMITS = {
   APPRECIATION_MAX: 400,
 } as const;
 
-export const ALLOWED_ADMIN_EMAIL = 'fasinujoshua20096@gmail.com';
+export const ALLOWED_ADMIN_EMAILS = [
+  'fasinujoshua20096@gmail.com',
+  'fasinujoshua0@gmail.com',
+  'oluwolelizabeth2212@gmail.com',
+] as const;
+
+export const ALLOWED_ADMIN_EMAIL = ALLOWED_ADMIN_EMAILS[0];
 
 export interface BirthdayWishInput {
   name: string;
@@ -54,7 +60,7 @@ export interface GalleryItemData {
 export const DEFAULT_SITE_CONFIG: SiteConfigData = {
   title: "Legal and Blessed '26",
   welcomeMessage:
-    "Celebrating Elizabeth's 18th year in 2026—a new season of quiet grace, bright beginnings, and the people who make every chapter richer. Browse her portraits, leave a heartfelt note, and share in the celebration.",
+    'Celebrating Elizabeth in 2026—a new season of quiet grace, bright beginnings, and the people who make every chapter richer. Browse her portraits, leave a heartfelt note, and share in the celebration.',
   driveGalleryUrl: 'https://drive.google.com',
   bankName: 'First Bank (Placeholder — Update in Admin)',
   accountName: 'Elizabeth (Placeholder — Update in Admin)',
