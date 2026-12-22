@@ -21,6 +21,10 @@
           "type": "boolean",
           "description": "Whether the wish was submitted anonymously."
         },
+        "viewed": {
+          "type": "boolean",
+          "description": "Whether an administrator has viewed this birthday wish."
+        },
         "createdAt": {
           "type": "string",
           "format": "date-time",

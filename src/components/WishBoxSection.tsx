@@ -40,34 +40,57 @@ export function WishBoxSection({ onSuccess }: WishBoxSectionProps) {
 
     setSubmitting(true);
     try {
-      const checkResp = await fetch('/api/submissions/validate', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          type: 'wish',
-          name: normalized.data.isAnonymous ? '' : normalized.data.name,
-          message: normalized.data.message,
-          isAnonymous: normalized.data.isAnonymous,
-          website,
-        }),
-      });
-
-      const checkJson = (await checkResp.json().catch(() => ({}))) as {
-        ok?: boolean;
-        error?: string;
-        sanitized?: { name: string; message: string; isAnonymous: boolean };
-      };
-
-      if (!checkResp.ok || !checkJson.ok || !checkJson.sanitized) {
-        setError(checkJson.error || 'We could not submit your wish right now. Please try again.');
+      // Quietly reject automated bots that fill the hidden honeypot input.
+      if (website.trim().length > 0) {
+        setError('Submission could not be processed.');
         return;
+      }
+
+      let sanitized = normalized.data;
+
+      try {
+        const checkResp = await fetch('/api/submissions/validate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            type: 'wish',
+            name: normalized.data.isAnonymous ? '' : normalized.data.name,
+            message: normalized.data.message,
+            isAnonymous: normalized.data.isAnonymous,
+            website,
+          }),
+        });
+
+        const contentType = checkResp.headers.get('content-type') || '';
+        const hasJsonBody = contentType.includes('application/json');
+
+        if (hasJsonBody) {
+          const checkJson = (await checkResp.json().catch(() => ({}))) as {
+            ok?: boolean;
+            error?: string;
+            sanitized?: { name: string; message: string; isAnonymous: boolean };
+          };
+
+          if (!checkResp.ok || !checkJson.ok || !checkJson.sanitized) {
+            setError(
+              checkJson.error || 'We could not submit your wish right now. Please try again.'
+            );
+            return;
+          }
+          sanitized = checkJson.sanitized;
+        } else if (checkResp.status !== 404 && checkResp.status !== 405 && checkResp.status !== 501) {
+          setError('We could not submit your wish right now. Please try again.');
+          return;
+        }
+      } catch {
+        // Static hosts without the Express API route rely on client normalization + Firestore rules.
       }
 
       try {
         await addDoc(collection(db, 'birthday_wishes'), {
-          name: checkJson.sanitized.isAnonymous ? 'Anonymous' : checkJson.sanitized.name,
-          message: checkJson.sanitized.message,
-          isAnonymous: checkJson.sanitized.isAnonymous,
+          name: sanitized.isAnonymous ? 'Anonymous' : sanitized.name,
+          message: sanitized.message,
+          isAnonymous: sanitized.isAnonymous,
           createdAt: serverTimestamp(),
         });
       } catch (fsErr) {

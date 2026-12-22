@@ -69,7 +69,7 @@ service cloud.firestore {
     // ===============================================================
     function isValidBirthdayWish(data) {
       return data.keys().hasAll(['name', 'message', 'isAnonymous', 'createdAt'])
-        && data.keys().hasOnly(['name', 'message', 'isAnonymous', 'createdAt'])
+        && data.keys().hasOnly(['name', 'message', 'isAnonymous', 'viewed', 'createdAt'])
         && data.isAnonymous is bool
         && data.name is string
         && data.name.size() >= 1
@@ -78,6 +78,7 @@ service cloud.firestore {
         && data.message is string
         && data.message.size() >= 2
         && data.message.size() <= 800
+        && (!('viewed' in data) || data.viewed is bool)
         && data.createdAt == request.time;
     }
 
@@ -169,10 +170,15 @@ service cloud.firestore {
     // birthday_wishes: Public create-only; Admin read/list/delete
     // ===============================================================
     match /birthday_wishes/{wishId} {
-      allow create: if isValidId(wishId) && isValidBirthdayWish(incoming());
+      allow create: if isValidId(wishId)
+        && isValidBirthdayWish(incoming())
+        && !('viewed' in incoming());
       allow get: if isValidId(wishId) && isAdmin();
       allow list: if isAdmin();
-      allow update: if false;
+      allow update: if isValidId(wishId)
+        && isAdmin()
+        && incoming().diff(existing()).affectedKeys().hasOnly(['viewed'])
+        && incoming().viewed is bool;
       allow delete: if isValidId(wishId) && isAdmin();
     }
 

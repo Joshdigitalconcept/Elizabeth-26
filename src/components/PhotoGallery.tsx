@@ -23,6 +23,18 @@ export function PhotoGallery({ items, driveGalleryUrl, loading = false }: PhotoG
   const trackRef = useRef<HTMLDivElement | null>(null);
   const offsetRef = useRef<number>(0);
   const singleSetWidthRef = useRef<number>(0);
+  const draggingRef = useRef<boolean>(false);
+  const dragAxisRef = useRef<'none' | 'x' | 'y'>('none');
+  const dragStartXRef = useRef<number>(0);
+  const dragStartYRef = useRef<number>(0);
+  const dragStartOffsetRef = useRef<number>(0);
+  const dragMovedRef = useRef<number>(0);
+  const lastMoveXRef = useRef<number>(0);
+  const lastMoveTimeRef = useRef<number>(0);
+  const velocityRef = useRef<number>(0);
+  const momentumRafRef = useRef<number>(0);
+  const suppressClickRef = useRef<boolean>(false);
+
   const [userPaused, setUserPaused] = useState(false);
   const [hoverPaused, setHoverPaused] = useState(false);
   const [focusPaused, setFocusPaused] = useState(false);
@@ -71,7 +83,7 @@ export function PhotoGallery({ items, driveGalleryUrl, loading = false }: PhotoG
       const dt = Math.min(now - lastTime, 64);
       lastTime = now;
 
-      if (!isPaused && trackRef.current) {
+      if (!isPaused && !draggingRef.current && trackRef.current) {
         const halfWidth = singleSetWidthRef.current || trackRef.current.scrollWidth / 2;
         if (halfWidth > 0) {
           offsetRef.current += dt * 0.048;
@@ -88,6 +100,117 @@ export function PhotoGallery({ items, driveGalleryUrl, loading = false }: PhotoG
     frameId = window.requestAnimationFrame(step);
     return () => window.cancelAnimationFrame(frameId);
   }, [isPaused, items.length]);
+
+  useEffect(() => {
+    return () => {
+      if (momentumRafRef.current) {
+        window.cancelAnimationFrame(momentumRafRef.current);
+      }
+    };
+  }, []);
+
+  const applyWrappedOffset = (rawOffset: number) => {
+    const track = trackRef.current;
+    if (!track) return;
+    const halfWidth = singleSetWidthRef.current || track.scrollWidth / 2;
+    if (halfWidth <= 0) return;
+
+    let next = rawOffset;
+    while (next < 0) next += halfWidth;
+    while (next >= halfWidth) next -= halfWidth;
+    offsetRef.current = next;
+    track.style.transform = `translate3d(-${next}px, 0, 0)`;
+  };
+
+  const stopMomentum = () => {
+    if (momentumRafRef.current) {
+      window.cancelAnimationFrame(momentumRafRef.current);
+      momentumRafRef.current = 0;
+    }
+  };
+
+  const startMomentum = () => {
+    stopMomentum();
+    let lastTime = performance.now();
+    const tick = (now: number) => {
+      const dt = Math.min(now - lastTime, 48);
+      lastTime = now;
+      velocityRef.current *= Math.pow(0.92, dt / 16.67);
+      if (Math.abs(velocityRef.current) < 0.04) {
+        velocityRef.current = 0;
+        momentumRafRef.current = 0;
+        return;
+      }
+      applyWrappedOffset(offsetRef.current - velocityRef.current * dt);
+      momentumRafRef.current = window.requestAnimationFrame(tick);
+    };
+    momentumRafRef.current = window.requestAnimationFrame(tick);
+  };
+
+  const beginDrag = (clientX: number, clientY: number) => {
+    if (items.length < 2) return;
+    stopMomentum();
+    if (trackRef.current) {
+      trackRef.current.style.transition = '';
+    }
+    draggingRef.current = true;
+    dragAxisRef.current = 'none';
+    dragStartXRef.current = clientX;
+    dragStartYRef.current = clientY;
+    dragStartOffsetRef.current = offsetRef.current;
+    dragMovedRef.current = 0;
+    lastMoveXRef.current = clientX;
+    lastMoveTimeRef.current = performance.now();
+    velocityRef.current = 0;
+    suppressClickRef.current = false;
+  };
+
+  const moveDrag = (clientX: number, clientY: number, isTouch: boolean) => {
+    if (!draggingRef.current) return;
+    const dx = clientX - dragStartXRef.current;
+    const dy = clientY - dragStartYRef.current;
+
+    if (dragAxisRef.current === 'none') {
+      if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
+      if (isTouch && Math.abs(dy) >= Math.abs(dx)) {
+        // Vertical scroll wins — release drag cleanly so the page scrolls naturally.
+        dragAxisRef.current = 'y';
+        draggingRef.current = false;
+        return;
+      }
+      dragAxisRef.current = 'x';
+      setUserPaused(true);
+    }
+
+    if (dragAxisRef.current !== 'x') return;
+
+    dragMovedRef.current = Math.max(dragMovedRef.current, Math.abs(dx));
+    if (dragMovedRef.current > 10) {
+      suppressClickRef.current = true;
+    }
+
+    const now = performance.now();
+    const dt = Math.max(1, now - lastMoveTimeRef.current);
+    velocityRef.current = (clientX - lastMoveXRef.current) / dt;
+    lastMoveXRef.current = clientX;
+    lastMoveTimeRef.current = now;
+
+    applyWrappedOffset(dragStartOffsetRef.current - dx);
+  };
+
+  const endDrag = () => {
+    if (!draggingRef.current) return;
+    draggingRef.current = false;
+    if (dragAxisRef.current === 'x' && Math.abs(velocityRef.current) > 0.12) {
+      startMomentum();
+    }
+    dragAxisRef.current = 'none';
+    if (suppressClickRef.current) {
+      window.setTimeout(() => {
+        suppressClickRef.current = false;
+      }, 120);
+    }
+  };
 
   const nudgeCarousel = (direction: 'prev' | 'next') => {
     setUserPaused(true);
@@ -229,10 +352,28 @@ export function PhotoGallery({ items, driveGalleryUrl, loading = false }: PhotoG
         </div>
       ) : (
         <div
-          className="relative w-full overflow-hidden py-1"
+          className="relative w-full overflow-hidden py-1 touch-pan-y select-none cursor-grab active:cursor-grabbing"
           onMouseEnter={() => setHoverPaused(true)}
-          onMouseLeave={() => setHoverPaused(false)}
-          onTouchStart={() => setUserPaused(true)}
+          onMouseLeave={() => {
+            setHoverPaused(false);
+            endDrag();
+          }}
+          onMouseDown={(e) => {
+            if (e.button !== 0) return;
+            beginDrag(e.clientX, e.clientY);
+          }}
+          onMouseMove={(e) => moveDrag(e.clientX, e.clientY, false)}
+          onMouseUp={endDrag}
+          onTouchStart={(e) => {
+            const t = e.touches[0];
+            if (t) beginDrag(t.clientX, t.clientY);
+          }}
+          onTouchMove={(e) => {
+            const t = e.touches[0];
+            if (t) moveDrag(t.clientX, t.clientY, true);
+          }}
+          onTouchEnd={endDrag}
+          onTouchCancel={endDrag}
           onFocus={() => setFocusPaused(true)}
           onBlur={(e) => {
             if (!e.currentTarget.contains(e.relatedTarget as Node)) {
@@ -257,7 +398,10 @@ export function PhotoGallery({ items, driveGalleryUrl, loading = false }: PhotoG
                 >
                   <button
                     type="button"
-                    onClick={() => setLightboxIndex(realIndex)}
+                    onClick={() => {
+                      if (suppressClickRef.current) return;
+                      setLightboxIndex(realIndex);
+                    }}
                     aria-label={`View larger photograph: ${item.altText}`}
                     className="block overflow-hidden bg-[#F6EFF6] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5B2358]"
                   >

@@ -19,6 +19,8 @@ import {
   ArrowLeft,
   ArrowUp,
   Check,
+  Eye,
+  EyeOff,
   ImagePlus,
   Loader2,
   LogOut,
@@ -39,14 +41,36 @@ import { SafeImage } from '../SafeImage';
 import { WishShareModal } from './WishShareModal';
 
 type AdminTab = 'wishes' | 'gifts' | 'gallery' | 'settings';
-type WishFilter = 'all' | 'named' | 'anonymous';
+type WishFilter = 'all' | 'unviewed' | 'named' | 'anonymous';
 type SortOrder = 'newest' | 'oldest';
+
+const VIEWED_WISHES_STORAGE_KEY = 'elizabeth_viewed_wishes_v1';
+
+function readLocalViewedIds(): Set<string> {
+  try {
+    const raw = window.localStorage.getItem(VIEWED_WISHES_STORAGE_KEY);
+    if (!raw) return new Set();
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? new Set(parsed.filter((x) => typeof x === 'string')) : new Set();
+  } catch {
+    return new Set();
+  }
+}
+
+function writeLocalViewedIds(ids: Set<string>): void {
+  try {
+    window.localStorage.setItem(VIEWED_WISHES_STORAGE_KEY, JSON.stringify(Array.from(ids)));
+  } catch {
+    // Ignore storage quota or privacy-mode errors.
+  }
+}
 
 interface WishRecord {
   id: string;
   name: string;
   message: string;
   isAnonymous: boolean;
+  viewed: boolean;
   createdAtMs: number;
 }
 
@@ -159,13 +183,16 @@ export function AdminDashboard({
         galleryPromise,
       ]);
 
+      const localViewed = readLocalViewedIds();
       const nextWishes: WishRecord[] = wishesSnap.docs.map((d) => {
         const data = d.data();
+        const remoteViewed = typeof data.viewed === 'boolean' ? data.viewed : undefined;
         return {
           id: d.id,
           name: typeof data.name === 'string' ? data.name : 'Anonymous',
           message: typeof data.message === 'string' ? data.message : '',
           isAnonymous: Boolean(data.isAnonymous),
+          viewed: remoteViewed !== undefined ? remoteViewed : localViewed.has(d.id),
           createdAtMs: timestampToMs(data.createdAt),
         };
       });
@@ -223,16 +250,19 @@ export function AdminDashboard({
   const metrics = useMemo(() => {
     const anonymousWishes = wishes.filter((w) => w.isAnonymous).length;
     const namedWishes = wishes.length - anonymousWishes;
+    const unviewedWishes = wishes.filter((w) => !w.viewed).length;
     return {
       totalWishes: wishes.length,
       totalGifts: gifts.length,
       namedWishes,
       anonymousWishes,
+      unviewedWishes,
     };
   }, [wishes, gifts]);
 
   const filteredWishes = useMemo(() => {
     const subset = wishes.filter((w) => {
+      if (wishFilter === 'unviewed') return !w.viewed;
       if (wishFilter === 'anonymous') return w.isAnonymous;
       if (wishFilter === 'named') return !w.isAnonymous;
       return true;
@@ -242,6 +272,33 @@ export function AdminDashboard({
     );
   }, [wishes, wishFilter, wishSort]);
 
+  const setWishViewed = useCallback(async (wishId: string, viewed: boolean) => {
+    // Optimistically update UI & local cache immediately.
+    setWishes((prev) =>
+      prev.map((item) => (item.id === wishId ? { ...item, viewed } : item))
+    );
+    const localViewed = readLocalViewedIds();
+    if (viewed) localViewed.add(wishId);
+    else localViewed.delete(wishId);
+    writeLocalViewedIds(localViewed);
+
+    try {
+      await updateDoc(doc(db, 'birthday_wishes', wishId), { viewed });
+    } catch {
+      // Local cache preserves viewed state even if rules haven't deployed yet or network drops.
+    }
+  }, []);
+
+  const handleOpenWish = useCallback(
+    (wish: WishRecord) => {
+      setSelectedWishForShare(wish);
+      if (!wish.viewed) {
+        void setWishViewed(wish.id, true);
+      }
+    },
+    [setWishViewed]
+  );
+
   const handleDeleteWish = async (wishId: string) => {
     setDeletingId(wishId);
     try {
@@ -249,6 +306,8 @@ export function AdminDashboard({
         handleFirestoreError(err, OperationType.DELETE, `birthday_wishes/${wishId}`)
       );
       setWishes((prev) => prev.filter((item) => item.id !== wishId));
+      const localViewed = readLocalViewedIds();
+      if (localViewed.delete(wishId)) writeLocalViewedIds(localViewed);
       setConfirmDeleteId(null);
     } catch {
       setLoadError('Failed to delete birthday wish.');
@@ -671,13 +730,18 @@ export function AdminDashboard({
                 setActiveTab(tab.id);
                 setConfirmDeleteId(null);
               }}
-              className={`px-4 py-2 text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+              className={`inline-flex items-center gap-2 px-4 py-2 text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                 activeTab === tab.id
                   ? 'bg-[#FDF9F5] text-[#2A1E24] border border-[#E6DCE6]'
                   : 'text-[#6E5B65] hover:text-[#2A1E24] border border-transparent'
               }`}
             >
-              {tab.label}
+              <span>{tab.label}</span>
+              {tab.id === 'wishes' && metrics.unviewedWishes > 0 && (
+                <span className="inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 text-[10px] font-semibold tabular-nums bg-[#5B2358] text-[#FDF9F5]">
+                  {metrics.unviewedWishes}
+                </span>
+              )}
             </button>
           ))}
         </div>
@@ -686,10 +750,17 @@ export function AdminDashboard({
         {activeTab === 'wishes' && (
           <section className="mt-8">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-[#E6DCE6]">
-              <div className="flex items-center gap-1 p-1 bg-[#F6EFF6] border border-[#E6DCE6] w-fit">
+              <div className="flex items-center gap-1 p-1 bg-[#F6EFF6] border border-[#E6DCE6] w-fit overflow-x-auto max-w-full">
                 {(
                   [
                     { id: 'all', label: 'All' },
+                    {
+                      id: 'unviewed',
+                      label:
+                        metrics.unviewedWishes > 0
+                          ? `Unviewed (${metrics.unviewedWishes})`
+                          : 'Unviewed',
+                    },
                     { id: 'named', label: 'Named' },
                     { id: 'anonymous', label: 'Anonymous' },
                   ] as const
@@ -737,88 +808,141 @@ export function AdminDashboard({
                 </p>
               </div>
             ) : (
-              <div className="space-y-3">
+              <div className="space-y-3 mt-4">
                 <p className="text-xs text-[#6E5B65]">
-                  Tap any birthday wish below to view it as a shareable image card with your site
-                  link.
+                  Tap any birthday wish to open it as a shareable image card and mark it as viewed.
                 </p>
-                <ul className="divide-y divide-[#E6DCE6] border-t border-[#E6DCE6]">
-                  {filteredWishes.map((wish) => (
-                    <li
-                      key={wish.id}
-                      className="group py-4 px-3 -mx-3 flex flex-col sm:flex-row gap-4 justify-between hover:bg-[#F6EFF6]/65 transition-colors cursor-pointer"
-                      onClick={() => setSelectedWishForShare(wish)}
-                      role="button"
-                      tabIndex={0}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter' || e.key === ' ') {
-                          e.preventDefault();
-                          setSelectedWishForShare(wish);
-                        }
-                      }}
-                      aria-label={`Open shareable image card for wish from ${
-                        wish.isAnonymous ? 'Anonymous' : wish.name
-                      }`}
-                    >
-                      <div className="min-w-0 max-w-2xl">
-                        <div className="flex flex-wrap items-center gap-2 text-xs text-[#6E5B65]">
-                          <span className="font-medium text-[#2A1E24]">
-                            {wish.isAnonymous ? 'Anonymous' : wish.name}
-                          </span>
-                          <span aria-hidden="true">·</span>
-                          <span className="tabular-nums">{formatTimestamp(wish.createdAtMs)}</span>
-                        </div>
-                        <p className="mt-2 text-[15px] text-[#3A2B33] leading-relaxed whitespace-pre-wrap break-words">
-                          {wish.message}
-                        </p>
-                      </div>
-
-                      <div
-                        className="flex items-start gap-2 shrink-0"
-                        onClick={(e) => e.stopPropagation()}
+                <ul className="space-y-3">
+                  {filteredWishes.map((wish) => {
+                    const isNew = !wish.viewed;
+                    return (
+                      <li
+                        key={wish.id}
+                        className={`group p-4 sm:p-5 flex flex-col sm:flex-row gap-4 justify-between transition-all cursor-pointer border ${
+                          isNew
+                            ? 'bg-[#FFFFFF] border-[#C89B3C]/65 border-l-4 border-l-[#5B2358] shadow-[0_8px_24px_rgba(91,35,88,0.08)] hover:border-[#C89B3C]'
+                            : 'bg-[#F6EFF6]/50 border-[#E6DCE6] hover:bg-[#F6EFF6]/80'
+                        }`}
+                        onClick={() => handleOpenWish(wish)}
+                        role="button"
+                        tabIndex={0}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            handleOpenWish(wish);
+                          }
+                        }}
+                        aria-label={`Open shareable image card for ${isNew ? 'unviewed ' : ''}wish from ${
+                          wish.isAnonymous ? 'Anonymous' : wish.name
+                        }`}
                       >
-                        <button
-                          type="button"
-                          onClick={() => setSelectedWishForShare(wish)}
-                          aria-label="Open wish as shareable image card"
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium border border-[#C89B3C]/65 bg-[#FFFFFF] text-[#5B2358] hover:bg-[#5B2358] hover:text-[#FDF9F5] transition-colors cursor-pointer"
-                        >
-                          <Share2 className="w-3.5 h-3.5" aria-hidden="true" />
-                          <span>Share</span>
-                        </button>
+                        <div className="min-w-0 max-w-2xl">
+                          <div className="flex flex-wrap items-center gap-2 text-xs text-[#6E5B65]">
+                            {isNew ? (
+                              <span className="inline-flex items-center gap-1.5 text-[10px] tracking-[0.14em] uppercase font-semibold text-[#5B2358]">
+                                <span
+                                  className="w-2 h-2 rounded-full bg-[#C89B3C]"
+                                  aria-hidden="true"
+                                />
+                                New
+                              </span>
+                            ) : (
+                              <span className="inline-flex items-center gap-1 text-[10px] tracking-[0.12em] uppercase text-[#6E5B65]">
+                                <Check className="w-3 h-3 text-[#C89B3C]" aria-hidden="true" />
+                                Viewed
+                              </span>
+                            )}
+                            <span aria-hidden="true">·</span>
+                            <span
+                              className={
+                                isNew ? 'font-semibold text-[#2A1E24]' : 'font-medium text-[#4E3D47]'
+                              }
+                            >
+                              {wish.isAnonymous ? 'Anonymous' : wish.name}
+                            </span>
+                            <span aria-hidden="true">·</span>
+                            <span className="tabular-nums">
+                              {formatTimestamp(wish.createdAtMs)}
+                            </span>
+                          </div>
+                          <p
+                            className={`mt-2 text-[15px] leading-relaxed whitespace-pre-wrap break-words ${
+                              isNew ? 'text-[#2A1E24] font-medium' : 'text-[#6E5B65]'
+                            }`}
+                          >
+                            {wish.message}
+                          </p>
+                        </div>
 
-                        {confirmDeleteId === wish.id ? (
-                          <>
-                            <button
-                              type="button"
-                              disabled={deletingId === wish.id}
-                              onClick={() => void handleDeleteWish(wish.id)}
-                              className="px-3 py-1.5 text-xs font-medium bg-[#7C2D12] text-white hover:bg-[#5F220D] cursor-pointer disabled:opacity-60"
-                            >
-                              {deletingId === wish.id ? 'Deleting...' : 'Confirm'}
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => setConfirmDeleteId(null)}
-                              className="px-3 py-1.5 text-xs font-medium border border-[#E6DCE6] text-[#2A1E24] cursor-pointer"
-                            >
-                              Cancel
-                            </button>
-                          </>
-                        ) : (
+                        <div
+                          className="flex flex-wrap items-start gap-2 shrink-0"
+                          onClick={(e) => e.stopPropagation()}
+                        >
                           <button
                             type="button"
-                            onClick={() => setConfirmDeleteId(wish.id)}
-                            aria-label="Delete birthday wish"
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs text-[#6E5B65] hover:text-[#7C2D12] border border-transparent hover:border-[#E6DCE6] transition-colors cursor-pointer"
+                            onClick={() => void setWishViewed(wish.id, !wish.viewed)}
+                            aria-label={
+                              wish.viewed ? 'Mark wish as unviewed' : 'Mark wish as viewed'
+                            }
+                            title={wish.viewed ? 'Mark as unviewed' : 'Mark as viewed'}
+                            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs text-[#6E5B65] hover:text-[#5B2358] border border-transparent hover:border-[#E6DCE6] bg-transparent hover:bg-[#FDF9F5] transition-colors cursor-pointer"
                           >
-                            <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
-                            <span>Delete</span>
+                            {wish.viewed ? (
+                              <>
+                                <EyeOff className="w-3.5 h-3.5" aria-hidden="true" />
+                                <span>Unread</span>
+                              </>
+                            ) : (
+                              <>
+                                <Eye className="w-3.5 h-3.5 text-[#5B2358]" aria-hidden="true" />
+                                <span>Mark read</span>
+                              </>
+                            )}
                           </button>
-                        )}
-                      </div>
-                    </li>
-                  ))}
+
+                          <button
+                            type="button"
+                            onClick={() => handleOpenWish(wish)}
+                            aria-label="Open wish as shareable image card"
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium border border-[#C89B3C]/65 bg-[#FFFFFF] text-[#5B2358] hover:bg-[#5B2358] hover:text-[#FDF9F5] transition-colors cursor-pointer"
+                          >
+                            <Share2 className="w-3.5 h-3.5" aria-hidden="true" />
+                            <span>Share</span>
+                          </button>
+
+                          {confirmDeleteId === wish.id ? (
+                            <>
+                              <button
+                                type="button"
+                                disabled={deletingId === wish.id}
+                                onClick={() => void handleDeleteWish(wish.id)}
+                                className="px-3 py-1.5 text-xs font-medium bg-[#7C2D12] text-white hover:bg-[#5F220D] cursor-pointer disabled:opacity-60"
+                              >
+                                {deletingId === wish.id ? 'Deleting...' : 'Confirm'}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setConfirmDeleteId(null)}
+                                className="px-3 py-1.5 text-xs font-medium border border-[#E6DCE6] text-[#2A1E24] cursor-pointer"
+                              >
+                                Cancel
+                              </button>
+                            </>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => setConfirmDeleteId(wish.id)}
+                              aria-label="Delete birthday wish"
+                              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs text-[#6E5B65] hover:text-[#7C2D12] border border-transparent hover:border-[#E6DCE6] transition-colors cursor-pointer"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                              <span>Delete</span>
+                            </button>
+                          )}
+                        </div>
+                      </li>
+                    );
+                  })}
                 </ul>
               </div>
             )}

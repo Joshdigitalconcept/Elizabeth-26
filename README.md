@@ -200,5 +200,3 @@ npm start        # Runs server.ts serving dist/ and /api/*
 2. **Email/Password Sign-In:** Enable the **Email/Password** provider in **Firebase Console → Authentication → Sign-in method** if you want to sign in with email and password (Google Sign-In is supported out of the box).
 3. **Security Rules:** Review and test `firestore.rules` before sharing the site broadly. Public visitors can create wishes and gift notes (without reading anyone else's submissions), while only authorized admins can read, manage, reorder gallery items, or update site settings.
 4. **Hosting Backend Routes:** Because `/api/upload-image`, `/api/download-image`, `/api/submissions/validate`, and `/api/config-status` run in Express (`server.ts`), deploy either on a Node-capable host (Render, Railway, Fly.io, Cloud Run) or convert those routes into Vercel Serverless Functions (`api/*.ts` + `vercel.json`).
-#   E l i z a b e t h - 2 6  
- 
