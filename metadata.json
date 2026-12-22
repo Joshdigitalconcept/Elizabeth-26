@@ -1,0 +1,6 @@
+{
+  "name": "Legal and Blessed '26",
+  "description": "A personalized birthday keepsake website for Elizabeth featuring editorial portraits, a continuous photo gallery, anonymous or named birthday wishes, gift details, and a private admin dashboard.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

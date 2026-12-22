@@ -1,0 +1,248 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Global Default-Deny Safety Net
+    // ===============================================================
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ===============================================================
+    // Reusable Global Helper Primitives
+    // ===============================================================
+    function isValidId(id) {
+      return id is string
+        && id.size() >= 1
+        && id.size() <= 128
+        && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedAdminEmail() {
+      return isSignedIn()
+        && request.auth.token.email_verified == true
+        && request.auth.token.email == 'fasinujoshua20096@gmail.com';
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        isVerifiedAdminEmail() ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidImageUrl(url) {
+      return url is string
+        && url.size() >= 1
+        && url.size() <= 500
+        && (
+          url.matches('^https://.*') ||
+          url.matches('^/src/assets/images/.*')
+        );
+    }
+
+    function isValidOptionalDriveUrl(url) {
+      return url is string
+        && url.size() <= 500
+        && (
+          url.size() == 0 ||
+          url.matches('^https://.*')
+        );
+    }
+
+    // ===============================================================
+    // Entity Validation Blueprints (Synchronized with firebase-blueprint.json)
+    // ===============================================================
+    function isValidBirthdayWish(data) {
+      return data.keys().hasAll(['name', 'message', 'isAnonymous', 'createdAt'])
+        && data.keys().hasOnly(['name', 'message', 'isAnonymous', 'createdAt'])
+        && data.isAnonymous is bool
+        && data.name is string
+        && data.name.size() >= 1
+        && data.name.size() <= 100
+        && (!data.isAnonymous || data.name == 'Anonymous')
+        && data.message is string
+        && data.message.size() >= 2
+        && data.message.size() <= 800
+        && data.createdAt == request.time;
+    }
+
+    function isValidGiftConfirmation(data) {
+      return data.keys().hasAll(['name', 'amount', 'message', 'isAnonymous', 'createdAt'])
+        && data.keys().hasOnly(['name', 'amount', 'message', 'isAnonymous', 'createdAt'])
+        && data.isAnonymous is bool
+        && data.name is string
+        && data.name.size() >= 1
+        && data.name.size() <= 100
+        && (!data.isAnonymous || data.name == 'Anonymous')
+        && data.amount is string
+        && data.amount.size() <= 60
+        && data.message is string
+        && data.message.size() <= 500
+        && data.createdAt == request.time;
+    }
+
+    function isValidGalleryImage(data) {
+      return data.keys().hasAll(['imageUrl', 'originalUrl', 'altText', 'position', 'createdAt'])
+        && data.keys().hasOnly(['imageUrl', 'originalUrl', 'altText', 'position', 'createdAt'])
+        && isValidImageUrl(data.imageUrl)
+        && isValidImageUrl(data.originalUrl)
+        && data.altText is string
+        && data.altText.size() >= 1
+        && data.altText.size() <= 200
+        && (data.position is int || data.position is float)
+        && data.position >= 0
+        && data.position <= 10000
+        && data.createdAt is timestamp;
+    }
+
+    function isValidSiteConfig(data) {
+      return data.keys().hasAll([
+          'title',
+          'welcomeMessage',
+          'driveGalleryUrl',
+          'bankName',
+          'accountName',
+          'accountNumber',
+          'appreciationNote',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'title',
+          'welcomeMessage',
+          'driveGalleryUrl',
+          'bankName',
+          'accountName',
+          'accountNumber',
+          'appreciationNote',
+          'heroImage1Url',
+          'heroImage2Url',
+          'updatedAt'
+        ])
+        && data.title is string
+        && data.title.size() >= 1
+        && data.title.size() <= 120
+        && data.welcomeMessage is string
+        && data.welcomeMessage.size() >= 1
+        && data.welcomeMessage.size() <= 500
+        && isValidOptionalDriveUrl(data.driveGalleryUrl)
+        && data.bankName is string
+        && data.bankName.size() >= 1
+        && data.bankName.size() <= 120
+        && data.accountName is string
+        && data.accountName.size() >= 1
+        && data.accountName.size() <= 120
+        && data.accountNumber is string
+        && data.accountNumber.size() >= 4
+        && data.accountNumber.size() <= 40
+        && data.appreciationNote is string
+        && data.appreciationNote.size() <= 400
+        && (!('heroImage1Url' in data) || (data.heroImage1Url is string && data.heroImage1Url.size() <= 500 && (data.heroImage1Url.size() == 0 || isValidImageUrl(data.heroImage1Url))))
+        && (!('heroImage2Url' in data) || (data.heroImage2Url is string && data.heroImage2Url.size() <= 500 && (data.heroImage2Url.size() == 0 || isValidImageUrl(data.heroImage2Url))))
+        && data.updatedAt == request.time;
+    }
+
+    function isValidAdminUser(data) {
+      return data.keys().hasAll(['email', 'createdAt'])
+        && data.keys().hasOnly(['email', 'createdAt'])
+        && data.email is string
+        && data.email.size() >= 3
+        && data.email.size() <= 200
+        && data.createdAt == request.time;
+    }
+
+    // ===============================================================
+    // birthday_wishes: Public create-only; Admin read/list/delete
+    // ===============================================================
+    match /birthday_wishes/{wishId} {
+      allow create: if isValidId(wishId) && isValidBirthdayWish(incoming());
+      allow get: if isValidId(wishId) && isAdmin();
+      allow list: if isAdmin();
+      allow update: if false;
+      allow delete: if isValidId(wishId) && isAdmin();
+    }
+
+    // ===============================================================
+    // gift_confirmations: Public create-only; Admin read/list/delete
+    // ===============================================================
+    match /gift_confirmations/{confirmationId} {
+      allow create: if isValidId(confirmationId) && isValidGiftConfirmation(incoming());
+      allow get: if isValidId(confirmationId) && isAdmin();
+      allow list: if isAdmin();
+      allow update: if false;
+      allow delete: if isValidId(confirmationId) && isAdmin();
+    }
+
+    // ===============================================================
+    // gallery_images: Public read/list; Admin create/update/delete
+    // ===============================================================
+    match /gallery_images/{imageId} {
+      allow get: if isValidId(imageId);
+      allow list: if true;
+      allow create: if isValidId(imageId)
+        && isValidGalleryImage(incoming())
+        && incoming().createdAt == request.time
+        && isAdmin();
+      allow update: if isValidId(imageId)
+        && isValidGalleryImage(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['imageUrl', 'originalUrl', 'altText', 'position'])
+        && isAdmin();
+      allow delete: if isValidId(imageId) && isAdmin();
+    }
+
+    // ===============================================================
+    // site_config: Public get for main doc; Admin create/update
+    // ===============================================================
+    match /site_config/{configId} {
+      allow get: if isValidId(configId) && configId == 'main';
+      allow list: if false;
+      allow create: if isValidId(configId)
+        && configId == 'main'
+        && isValidSiteConfig(incoming())
+        && isAdmin();
+      allow update: if isValidId(configId)
+        && configId == 'main'
+        && isValidSiteConfig(incoming())
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title',
+          'welcomeMessage',
+          'driveGalleryUrl',
+          'bankName',
+          'accountName',
+          'accountNumber',
+          'appreciationNote',
+          'heroImage1Url',
+          'heroImage2Url',
+          'updatedAt'
+        ])
+        && isAdmin();
+      allow delete: if false;
+    }
+
+    // ===============================================================
+    // admins: Strictly locked to verified admins (no self-assignment)
+    // ===============================================================
+    match /admins/{adminId} {
+      allow get: if isValidId(adminId) && isSignedIn() && (request.auth.uid == adminId || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(adminId) && isValidAdminUser(incoming()) && isAdmin();
+      allow update: if false;
+      allow delete: if isValidId(adminId) && isVerifiedAdminEmail();
+    }
+  }
+}

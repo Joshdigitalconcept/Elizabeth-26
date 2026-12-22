@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <rect width="64" height="64" rx="14" fill="#5B2358" />
+  <rect x="3" y="3" width="58" height="58" rx="11.5" fill="none" stroke="#C89B3C" stroke-opacity="0.45" stroke-width="1.5" />
+
+  <!-- Candle glow -->
+  <circle cx="32" cy="14" r="7" fill="#E8C772" fill-opacity="0.28" />
+
+  <!-- Flame -->
+  <path d="M32 8 C35 12 35 15.5 32 17 C29 15.5 29 12 32 8 Z" fill="#F3C15A" />
+  <path d="M32 11.5 C33.4 13.5 33.4 15.2 32 16.2 C30.6 15.2 30.6 13.5 32 11.5 Z" fill="#FFF7D6" />
+
+  <!-- Candle -->
+  <line x1="32" y1="17" x2="32" y2="20" stroke="#FDF9F5" stroke-width="1.5" stroke-linecap="round" />
+  <rect x="29.5" y="19.5" width="5" height="9.5" rx="1.5" fill="#FDF9F5" stroke="#C89B3C" stroke-width="1" />
+
+  <!-- Top tier -->
+  <rect x="19" y="29" width="26" height="10.5" rx="3" fill="#FDF9F5" stroke="#C89B3C" stroke-width="1.3" />
+  <path d="M19 32.5 Q23 36.5 27 32.5 Q32 36.5 37 32.5 Q41 36.5 45 32.5 L45 30.5 Q45 29 43 29 L21 29 Q19 29 19 30.5 Z" fill="#C89B3C" fill-opacity="0.88" />
+
+  <!-- Bottom tier -->
+  <rect x="13" y="39" width="38" height="12" rx="3.5" fill="#F6EFF6" stroke="#C89B3C" stroke-width="1.3" />
+  <path d="M13 42.5 Q18.5 47 24 42.5 Q32 47 40 42.5 Q45.5 47 51 42.5 L51 41 Q51 39 48.5 39 L15.5 39 Q13 39 13 41 Z" fill="#C89B3C" fill-opacity="0.92" />
+
+  <!-- Pearls -->
+  <circle cx="21" cy="47.5" r="1.4" fill="#5B2358" fill-opacity="0.7" />
+  <circle cx="32" cy="47.5" r="1.4" fill="#5B2358" fill-opacity="0.7" />
+  <circle cx="43" cy="47.5" r="1.4" fill="#5B2358" fill-opacity="0.7" />
+
+  <!-- Cake plate -->
+  <line x1="10" y1="52.5" x2="54" y2="52.5" stroke="#C89B3C" stroke-width="2.4" stroke-linecap="round" />
+</svg>
